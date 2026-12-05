@@ -1,0 +1,36 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Data: raw downloads are never committed (FinanceBench PDFs, EDGAR JSON).
+# data/parsed/, data/cache/llm.sqlite and data/ledger/ ARE committed on purpose.
+data/raw/
+data/qdrant/
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+
+# Frontend
+node_modules/
+web/.next/
+web/out/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+CLAUDE.md
