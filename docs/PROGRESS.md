@@ -10,8 +10,9 @@ See CLAUDE.md Section 1 amendment: Claude handles code/files/venv/tests directly
 - [x] LLM client (`src/filings_rag/llm/`): SQLite cache, budget guard ($9.00 stop), cost ledger, dry-run estimates, rate limiter, 429 handling, Groq SDK backend, fake backend; 45 offline tests
 - [x] Typer CLI (`uv run fr download | split | budget`)
 - [x] FinanceBench metadata downloaded (commit `cc39aeb4af`) and dev/test split frozen in `eval/datasets/splits.json`
-- [ ] FinanceBench PDFs (368 files, ~705 MB): `uv run fr download`
-- [ ] Scorers + unit tests on hand-made examples
+- [x] FinanceBench PDFs: 368 files verified against the manifest. 7 PDFs lack document-info metadata (derive from file names in M2).
+- [x] Scorers (`src/filings_rag/eval/scorers/`): numeric ±1%, retrieval (recall@5/10, MRR, nDCG@10), abstention, bootstrap/paired bootstrap, percentiles. 90 offline tests.
+- [ ] Judge-based scorers (correctness for text answers, RAG triad, citation precision): M5
 - [ ] `docs/PREREGISTRATION.md`
 - [ ] Done-check: dummy answerer scored end to end at $0
 

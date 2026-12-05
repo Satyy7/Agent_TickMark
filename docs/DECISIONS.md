@@ -28,6 +28,12 @@ Each entry: date, decision, alternatives considered, reason, evidence (metric) w
 - **Reason:** the SDK gives typed responses, tool-call schemas and Batch API helpers maintained by Groq; disabling its built-in retries removes the conflict with the brief's retry rule. User preference.
 - **Evidence:** n/a.
 
+### 2026-12-05 — Scorer definitions (M0)
+- **Numeric correctness:** applies when the gold answer is a bare number (52 of 150 questions: all 50 metrics-generated, plus 1 domain-relevant and 1 novel-generated). Correct if any number in the system answer is within ±1% of gold. Accepted readings: with or without a scale word, re-expressed in thousands/millions/billions, percent ↔ fraction. Bare years (1900–2100) are not candidates. A match in absolute value only is counted correct but flagged `sign_mismatch`, so it can be audited in the failure analysis. **Known leniency:** an answer listing many numbers can match by chance. Alternative (score only the first number) rejected: the first number is often a year or a different line item. Revisit once real answers exist.
+- **Retrieval relevance:** a chunk is relevant to an evidence passage if it comes from the same document and `rapidfuzz.partial_ratio` (shorter text inside longer, whitespace/case-normalised) ≥ 80, the shorter text being ≥ 100 characters. Threshold 80 is **provisional**, to be tuned on dev by hand-checking matches near the boundary. Evidence passages: median 1,271 chars, max 6,362, so a chunk may hold only part of one.
+- **Recall@k** = share of a question's evidence passages matched in the top k. **MRR** = 1/rank of the first relevant chunk. **nDCG@10** = binary gains, each evidence passage credited once.
+- **Statistics:** percentile bootstrap, 10,000 resamples, fixed seed. Paired bootstrap over per-question differences for comparisons. Abstention precision/recall treat "abstained" as the positive class.
+
 ### 2026-12-05 — FinanceBench pinned and split frozen
 - **Decision:** data is downloaded from `patronus-ai/financebench` at commit `cc39aeb4af…` (full SHA in `data/raw/financebench/manifest.json`, with per-file SHA-256). Dev/test split: 50/100, stratified by `question_type` (largest-remainder allocation: dev = 17 domain-relevant, 17 metrics-generated, 16 novel-generated), seed `20261205`, saved to `eval/datasets/splits.json` with the questions file's SHA-256. The split command refuses to overwrite it.
 - **Alternatives:** unstratified random split; stratifying by company too.
