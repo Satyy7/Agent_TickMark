@@ -13,8 +13,17 @@ See CLAUDE.md Section 1 amendment: Claude handles code/files/venv/tests directly
 - [x] FinanceBench PDFs: 368 files verified against the manifest. 7 PDFs lack document-info metadata (derive from file names in M2).
 - [x] Scorers (`src/filings_rag/eval/scorers/`): numeric ±1%, retrieval (recall@5/10, MRR, nDCG@10), abstention, bootstrap/paired bootstrap, percentiles. 90 offline tests.
 - [ ] Judge-based scorers (correctness for text answers, RAG triad, citation precision): M5
-- [ ] `docs/PREREGISTRATION.md`
-- [ ] Done-check: dummy answerer scored end to end at $0
+- [x] `docs/PREREGISTRATION.md`
+- [x] Done-check: `fr eval --system dummy-oracle` scores 1.000 on every code-scored metric and `dummy-abstain` scores 0.000, at $0. Result files in `eval/results/`. The test split is locked behind `--allow-test`.
+- [ ] Docker Qdrant: moved to M1, when the first index is built
+
+**M0 complete (2026-12-05).**
+
+## M1 — naive baseline (next)
+- [ ] PyMuPDF parsing, fixed 510-token chunks, bge-base embeddings, Qdrant dense search, top 5, one prompt
+- [ ] Check whether `evidence_page_num` is 0- or 1-based
+- [ ] Tune and freeze the relevance-match threshold on dev
+- [ ] Ladder row 1 (retrieval, $0), then baseline answer metrics on dev (Groq free tier, with approval)
 
 ## Environment notes
 - This machine sits behind a TLS-inspecting proxy: `uv sync` fails with `invalid peer certificate: UnknownIssuer` unless run as `uv sync --system-certs`. Python HTTP clients (EDGAR, FinanceBench, Groq) will need the system trust store too (e.g. `truststore`).

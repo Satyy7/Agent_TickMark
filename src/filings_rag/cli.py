@@ -9,7 +9,9 @@ import typer
 from dotenv import load_dotenv
 
 from filings_rag import paths
+from filings_rag.eval.dummy import DUMMY_SYSTEMS
 from filings_rag.eval.financebench import load_questions
+from filings_rag.eval.runner import SplitLockedError, run_system, save_result, select_questions
 from filings_rag.eval.splits import load_split, make_split, save_split
 from filings_rag.http import make_http_client
 from filings_rag.ingest.download import download_financebench
@@ -61,6 +63,40 @@ def split(force: bool = typer.Option(False, help="Replace the frozen split (avoi
         typer.echo(
             f"{name}: {len(ids)}  " + "  ".join(f"{t}={n}" for t, n in sorted(counts.items()))
         )
+
+
+@app.command("eval")
+def evaluate(
+    system: str = typer.Option(..., help=f"System to run: {', '.join(DUMMY_SYSTEMS)}."),
+    split_name: str = typer.Option("dev", "--split", help="dev or test."),
+    allow_test: bool = typer.Option(False, help="Required to run the test split (M7 only)."),
+) -> None:
+    """Run a system over a frozen split, score it, and save the result to eval/results/."""
+    if system not in DUMMY_SYSTEMS:
+        raise typer.BadParameter(f"unknown system {system!r}")
+    try:
+        questions = select_questions(
+            load_questions(paths.QUESTIONS_PATH),
+            load_split(paths.SPLITS_PATH),
+            split_name,
+            allow_test=allow_test,
+        )
+    except SplitLockedError as e:
+        typer.echo(f"Refused: {e}", err=True)
+        raise typer.Exit(1) from e
+    result = run_system(DUMMY_SYSTEMS[system](), questions, split_name)
+    path = save_result(result)
+
+    m = result["metrics"]
+    r, num = m["retrieval"], m["numeric_correct"]
+    typer.echo(f"{system} on {split_name} ({m['n']} questions) -> {path.relative_to(paths.ROOT)}")
+    typer.echo("  " + "  ".join(f"{k}={v['mean']:.3f}" for k, v in r.items()))
+    if num["n"]:
+        typer.echo(
+            f"  numeric correct {num['mean']:.3f} "
+            f"[{num['ci_low']:.3f}, {num['ci_high']:.3f}] on {num['n']} numeric questions"
+        )
+    typer.echo(f"  abstention rate {m['abstention_rate']:.3f}  cost ${m['cost_usd_total']:.4f}")
 
 
 @app.command()

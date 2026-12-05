@@ -59,6 +59,12 @@ def test_two_evidence_passages_partial_recall() -> None:
     assert s.mrr == pytest.approx(1 / 6)
 
 
+def test_one_chunk_covering_near_identical_passages_is_perfect() -> None:
+    twin = Evidence("3M_2018_10K", 60, CASH_FLOW, "")
+    s = score_retrieval([chunk(1, CASH_FLOW), chunk(2, FILLER)], [EV_CASH, twin])
+    assert s.ndcg_at_10 == 1.0
+
+
 def test_duplicate_hits_earn_gain_once() -> None:
     chunks = [chunk(1, CASH_FLOW), chunk(2, CASH_FLOW)]
     s = score_retrieval(chunks, [EV_CASH, EV_LEGAL])

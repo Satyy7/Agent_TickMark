@@ -22,6 +22,8 @@ class RetrievedChunk:
     chunk_id: str
     doc_name: str
     text: str
+    page: int | None = None
+    score: float | None = None
 
 
 @dataclass(frozen=True)
@@ -81,12 +83,12 @@ def _recall(matches: Sequence[set[int]], n_evidence: int) -> float:
 
 
 def _ndcg(matches: Sequence[set[int]], n_evidence: int) -> float:
-    """Binary gains; a chunk earns gain only for evidence no higher-ranked chunk already found."""
+    """A chunk's gain is the number of evidence passages it newly covers; capped at 1 because one
+    chunk can cover several near-identical passages, which beats the one-per-rank ideal."""
     found: set[int] = set()
     dcg = 0.0
     for rank, m in enumerate(matches, 1):
-        if m - found:
-            dcg += 1 / math.log2(rank + 1)
-            found |= m
+        dcg += len(m - found) / math.log2(rank + 1)
+        found |= m
     ideal = sum(1 / math.log2(rank + 1) for rank in range(1, min(n_evidence, 10) + 1))
-    return dcg / ideal
+    return min(1.0, dcg / ideal)
