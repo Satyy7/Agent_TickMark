@@ -1,0 +1,12 @@
+# Groq rate limits for this account, copied from the console (Settings -> Limits).
+# Checked: 2026-12-05. Tier: Free. Update this file if the tier changes.
+
+tier: free
+max_concurrency: 2          # concurrent in-flight requests across all models
+max_request_tokens: 7500    # input estimate + max output; must stay under each model's TPM
+
+models:
+  openai/gpt-oss-20b:  {rpm: 30, rpd: 1000, tpm: 8000, tpd: 200000}
+  openai/gpt-oss-120b: {rpm: 30, rpd: 1000, tpm: 8000, tpd: 200000}
+  qwen/qwen3.8-27b:    {rpm: 30, rpd: 1000, tpm: 8000, tpd: 200000}
+  allam-2-7b:          {rpm: 30, rpd: 7000, tpm: 6000, tpd: 500000}

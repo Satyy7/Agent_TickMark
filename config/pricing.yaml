@@ -1,0 +1,16 @@
+# Groq list prices in USD per 1 million tokens.
+# FILLED IN BY THE USER from https://groq.com/pricing  -- never guessed.
+# While a model's prices are null, the client refuses live calls to it
+# (it cannot enforce the budget without a price). Dry runs show the cost as TBD.
+#
+# source_checked: TBD   # date you copied these prices
+
+models:
+  openai/gpt-oss-20b:
+    input_per_mtok: null
+    output_per_mtok: null
+    cached_input_per_mtok: null   # optional; if null, cached input is charged at the full input price
+  openai/gpt-oss-120b:
+    input_per_mtok: null
+    output_per_mtok: null
+    cached_input_per_mtok: null

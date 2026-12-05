@@ -1,0 +1,16 @@
+# Pinned model IDs. Preview models are allowed (CLAUDE.md Section 2, amendment 2);
+# the model version reported in each response is logged.
+# No fallback models: if a call fails during an eval run, the failure is recorded.
+
+generator:
+  provider: groq
+  id: openai/gpt-oss-20b
+  reasoning_effort: low      # "medium" is tested once as an ablation
+
+judge_candidates:            # chosen in M5 by agreement with the human labels
+  - provider: gemini         # small, different family from the generator (free tier)
+    id: gemini-3.1-flash-lite
+  - provider: gemini         # larger, different family (free tier)
+    id: TBD                  # the larger Gemini model whose pricing the user checked
+  - provider: groq           # free comparison
+    id: openai/gpt-oss-120b

@@ -6,10 +6,11 @@ See CLAUDE.md Section 1 amendment: Claude handles code/files/venv/tests directly
 ## M0 — scaffold and harness
 - [x] Step 1: repo skeleton, uv project (Python 3.12, ruff, mypy strict, pytest), `.env.example`, `.gitignore`, docs stubs
 - [ ] Docker Qdrant (`docker-compose.yml`)
-- [ ] Config files: `config/models.yaml`, `config/pricing.yaml` (user fills prices)
-- [ ] LLM client: SQLite cache, budget guard ($9.00 stop), cost ledger, dry-run, 429 handling; fake LLM
-- [ ] Typer CLI skeleton (`uv run fr ...`)
-- [ ] FinanceBench download + frozen dev/test split (seeded)
+- [x] Config files: `config/models.yaml`, `config/limits.yaml`, `config/pricing.yaml` (prices TBD — user fills in)
+- [x] LLM client (`src/filings_rag/llm/`): SQLite cache, budget guard ($9.00 stop), cost ledger, dry-run estimates, rate limiter, 429 handling, Groq SDK backend, fake backend; 45 offline tests
+- [x] Typer CLI (`uv run fr download | split | budget`)
+- [x] FinanceBench metadata downloaded (commit `cc39aeb4af`) and dev/test split frozen in `eval/datasets/splits.json`
+- [ ] FinanceBench PDFs (368 files, ~705 MB): `uv run fr download`
 - [ ] Scorers + unit tests on hand-made examples
 - [ ] `docs/PREREGISTRATION.md`
 - [ ] Done-check: dummy answerer scored end to end at $0
@@ -22,7 +23,12 @@ See CLAUDE.md Section 1 amendment: Claude handles code/files/venv/tests directly
   - Other chat models listed: `qwen/qwen3.8-27b` (same limits), `allam-2-7b` (30 RPM, 7K RPD, 6K TPM, 500K TPD). No Llama chat model is listed.
   - Consequences: the client must pace by tokens per minute before calls (not only react to 429s); a single request must stay well under 8K tokens; large runs span days. Costs are still recorded at list price.
 
+## Planned for M5
+- Gemini backend under the same client, cache, ledger and $9.00 stop, for judge candidate `gemini-3.1-flash-lite`; add its prices and limits to config; confirm it is a production model.
+
 ## Open items
+- Is FinanceBench's `evidence_page_num` 0-based or 1-based? Check against the PDFs once downloaded.
+- Corpus scope: all 368 PDFs vs. the 84 referenced by questions (Docling CPU time).
 - Judge candidate from a different family: check on Groq's models page whether `qwen/qwen3.8-27b` is a production model (decide in M5).
 - `SEC_USER_AGENT` value — user fills in `.env`.
 - Groq prices for `config/pricing.yaml` — user fills in.
