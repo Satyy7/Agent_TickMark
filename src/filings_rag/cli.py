@@ -3,20 +3,24 @@
 from __future__ import annotations
 
 import hashlib
+import time
 from collections import Counter, defaultdict
 
 import typer
 from dotenv import load_dotenv
 
 from filings_rag import paths
-from filings_rag.eval.dummy import DUMMY_SYSTEMS
 from filings_rag.eval.financebench import load_questions
 from filings_rag.eval.runner import SplitLockedError, run_system, save_result, select_questions
 from filings_rag.eval.splits import load_split, make_split, save_split
 from filings_rag.http import make_http_client
 from filings_rag.ingest.download import download_financebench
+from filings_rag.ingest.parse_pymupdf import parse_corpus
+from filings_rag.ingest.pipeline import STRATEGIES, build_chunks, pdf_inventory, read_chunks
 from filings_rag.llm.client import HARD_STOP_USD
 from filings_rag.llm.ledger import Ledger
+from filings_rag.retrieval.embed import build_embeddings
+from filings_rag.systems import SYSTEMS
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 
@@ -50,6 +54,74 @@ def download(
 
 
 @app.command()
+def parse(workers: int = typer.Option(6, help="Parallel worker processes.")) -> None:
+    """Parse every PDF to per-page text with PyMuPDF (cached; unchanged PDFs are skipped)."""
+    done = Counter[str]()
+
+    def report(name: str, cached: bool) -> None:
+        done["cached" if cached else "parsed"] += 1
+
+    start = time.perf_counter()
+    parse_corpus(pdf_inventory(), paths.PARSED_DIR, workers=workers, on_done=report)
+    typer.echo(
+        f"{done['parsed']} parsed, {done['cached']} cached in {time.perf_counter() - start:.1f}s"
+    )
+
+
+@app.command()
+def chunk(
+    strategy: str = typer.Option("fixed510", help=f"One of: {', '.join(STRATEGIES)}."),
+) -> None:
+    """Chunk the parsed corpus and write data/chunks/<strategy>.jsonl."""
+    start = time.perf_counter()
+    path = build_chunks(strategy)
+    sizes = [c.n_tokens for c in read_chunks(strategy)]
+    typer.echo(
+        f"{len(sizes)} chunks, {sum(sizes):,} tokens, mean {sum(sizes) / len(sizes):.0f} "
+        f"-> {path.relative_to(paths.ROOT)} in {time.perf_counter() - start:.1f}s"
+    )
+
+
+@app.command()
+def embed(
+    strategy: str = typer.Option("fixed510", help="Chunk file to embed."),
+    limit: int | None = typer.Option(None, help="Embed only the first N chunks (timing)."),
+) -> None:
+    """Embed chunks with the local bge-base model (resumable; finished parts are kept)."""
+    start = time.perf_counter()
+
+    def report(part: int, total: int) -> None:
+        rate = total / (time.perf_counter() - start)
+        typer.echo(f"  part {part}: {total} chunks, {rate:.1f} chunks/s")
+
+    out = build_embeddings(strategy, limit=limit, on_part=report)
+    typer.echo(f"-> {out.relative_to(paths.ROOT)} in {time.perf_counter() - start:.1f}s")
+
+
+@app.command()
+def index(strategy: str = typer.Option("fixed510", help="Chunk file to index.")) -> None:
+    """Load chunks and their saved embeddings into a fresh Qdrant collection (needs Docker)."""
+    from filings_rag.retrieval.dense import collection_name
+    from filings_rag.retrieval.embed import load_embeddings
+    from filings_rag.retrieval.qdrant_store import connect, create_collection, upsert_chunks
+
+    n_chunks = sum(1 for _ in read_chunks(strategy))
+    vectors = load_embeddings(strategy, expected_rows=n_chunks)
+    client = connect()
+    name = collection_name(strategy)
+    create_collection(client, name, {"chunking": strategy, "n_chunks": n_chunks})
+    start = time.perf_counter()
+
+    def report(done: int) -> None:
+        if done % 10_000 < 256 or done == n_chunks:
+            typer.echo(f"  {done}/{n_chunks} points")
+
+    upsert_chunks(client, name, read_chunks(strategy), vectors, on_batch=report)
+    count = client.count(name, exact=True).count
+    typer.echo(f"{name}: {count} points in {time.perf_counter() - start:.1f}s")
+
+
+@app.command()
 def split(force: bool = typer.Option(False, help="Replace the frozen split (avoid).")) -> None:
     """Create the frozen, stratified dev/test split of FinanceBench."""
     questions = load_questions(paths.QUESTIONS_PATH)
@@ -67,12 +139,12 @@ def split(force: bool = typer.Option(False, help="Replace the frozen split (avoi
 
 @app.command("eval")
 def evaluate(
-    system: str = typer.Option(..., help=f"System to run: {', '.join(DUMMY_SYSTEMS)}."),
+    system: str = typer.Option(..., help=f"System to run: {', '.join(SYSTEMS)}."),
     split_name: str = typer.Option("dev", "--split", help="dev or test."),
     allow_test: bool = typer.Option(False, help="Required to run the test split (M7 only)."),
 ) -> None:
     """Run a system over a frozen split, score it, and save the result to eval/results/."""
-    if system not in DUMMY_SYSTEMS:
+    if system not in SYSTEMS:
         raise typer.BadParameter(f"unknown system {system!r}")
     try:
         questions = select_questions(
@@ -84,7 +156,7 @@ def evaluate(
     except SplitLockedError as e:
         typer.echo(f"Refused: {e}", err=True)
         raise typer.Exit(1) from e
-    result = run_system(DUMMY_SYSTEMS[system](), questions, split_name)
+    result = run_system(SYSTEMS[system](), questions, split_name)
     path = save_result(result)
 
     m = result["metrics"]
@@ -96,7 +168,10 @@ def evaluate(
             f"  numeric correct {num['mean']:.3f} "
             f"[{num['ci_low']:.3f}, {num['ci_high']:.3f}] on {num['n']} numeric questions"
         )
-    typer.echo(f"  abstention rate {m['abstention_rate']:.3f}  cost ${m['cost_usd_total']:.4f}")
+    typer.echo(
+        f"  abstention rate {m['abstention_rate']:.3f}  cost ${m['cost_usd_total']:.4f}  "
+        f"latency p50 {m['latency_ms']['p50']:.0f} ms, p95 {m['latency_ms']['p95']:.0f} ms"
+    )
 
 
 @app.command()

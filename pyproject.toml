@@ -5,10 +5,13 @@ description = "A cited, evaluated research agent over SEC financial filings."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "fastembed>=0.9.1",
     "groq>=1.7.0",
     "httpx>=0.29.0",
+    "pymupdf>=2.2",
     "python-dotenv>=1.2.4",
     "pyyaml>=6.0.4",
+    "qdrant-client>=1.20.0",
     "rapidfuzz>=3.14.7",
     "truststore>=0.10.5",
     "typer>=0.29.3",
@@ -41,12 +44,16 @@ src = ["src", "tests"]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "S"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101"]  # assert is fine in tests
+"tests/**" = ["S101", "S106"]  # asserts and tokenizer "token" args are fine in tests
 
 [tool.mypy]
 python_version = "3.12"
 strict = true
 files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+module = "filings_rag.ingest.parse_pymupdf"
+disallow_untyped_calls = false  # PyMuPDF ships without type annotations
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -38,6 +38,3 @@ class AbstainSystem:
 
     def answer(self, question: Question) -> SystemOutput:
         return SystemOutput(answer="The filings do not support an answer.", abstained=True)
-
-
-DUMMY_SYSTEMS = {s.name: s for s in (OracleSystem, AbstainSystem)}

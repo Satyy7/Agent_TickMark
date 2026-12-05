@@ -9,6 +9,7 @@ from filings_rag.eval.dummy import AbstainSystem, OracleSystem
 from filings_rag.eval.financebench import Evidence, Question
 from filings_rag.eval.runner import SplitLockedError, run_system, save_result, select_questions
 from filings_rag.eval.splits import Split
+from filings_rag.eval.system import SystemOutput
 
 EVIDENCE_TEXT = (
     "Consolidated Statement of Cash Flows. Purchases of property, plant and equipment "
@@ -41,6 +42,21 @@ def test_abstainer_scores_zero_and_counts_numeric_as_wrong() -> None:
     assert all(v["mean"] == 0.0 for v in m["retrieval"].values())
     assert (m["numeric_correct"]["n"], m["numeric_correct"]["mean"]) == (2, 0.0)
     assert m["abstention_rate"] == 1.0
+
+
+class RetrievalOnly:
+    name = "retrieval-only"
+
+    def config(self) -> dict[str, object]:
+        return {}
+
+    def answer(self, question: Question) -> SystemOutput:
+        return SystemOutput(answer=None, abstained=False)
+
+
+def test_retrieval_only_runs_skip_answer_scores() -> None:
+    m = run_system(RetrievalOnly(), QUESTIONS, "dev", run_id="t")["metrics"]
+    assert m["numeric_correct"]["n"] == 0
 
 
 def test_result_file_round_trips(tmp_path: Path) -> None:

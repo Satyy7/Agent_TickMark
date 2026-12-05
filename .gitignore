@@ -15,8 +15,11 @@ dist/
 build/
 
 # Data: raw downloads are never committed (FinanceBench PDFs, EDGAR JSON).
-# data/parsed/, data/cache/llm.sqlite and data/ledger/ ARE committed on purpose.
+# data/cache/llm.sqlite and data/ledger/ ARE committed on purpose.
 data/raw/
+data/parsed/
+data/chunks/
+data/embeddings/
 data/qdrant/
 *.sqlite-journal
 *.sqlite-wal
@@ -34,3 +37,6 @@ web/out/
 Thumbs.db
 
 CLAUDE.md
+
+# Logs from detached long-running jobs
+logs/

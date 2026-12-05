@@ -72,7 +72,9 @@ def save_result(result: dict[str, Any], results_dir: Path = paths.RESULTS_DIR) -
 
 
 def _score_question(q: Question, out: SystemOutput, latency_ms: float) -> dict[str, Any]:
-    numeric = score_numeric(q.answer, "" if out.abstained else out.answer)
+    numeric = (
+        None if out.answer is None else score_numeric(q.answer, "" if out.abstained else out.answer)
+    )
     retrieval = score_retrieval(out.retrieved, q.evidence)
     return {
         "id": q.id,

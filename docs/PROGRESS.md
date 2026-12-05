@@ -20,8 +20,16 @@ See CLAUDE.md Section 1 amendment: Claude handles code/files/venv/tests directly
 **M0 complete (2026-12-05).**
 
 ## M1 — naive baseline (next)
-- [ ] PyMuPDF parsing, fixed 510-token chunks, bge-base embeddings, Qdrant dense search, top 5, one prompt
-- [ ] Check whether `evidence_page_num` is 0- or 1-based
+- [x] PyMuPDF parsing (`fr parse`): 368 docs, 54,120 pages, 40 s
+- [x] Fixed 510-token chunks (`fr chunk`): 72,976 chunks
+- [ ] Embeddings (`fr embed`, resumable, run detached: see "Long jobs" below)
+- [ ] Qdrant index (`docker compose up -d qdrant`, then `fr index`)
+- [ ] Ladder row 1: `fr eval --system retrieval-dense-fixed510` ($0)
+- [ ] Generator prompt, dry-run, then baseline answer run on dev (needs approval)
+- [x] `evidence_page_num` is 0-based (verified)
+
+### Long jobs
+Run them detached from VS Code, so closing the window doesn't kill them; logs go to `logs/`. Don't open `data/chunks/*.jsonl` in VS Code: at 187 MB it can freeze the window.
 - [ ] Tune and freeze the relevance-match threshold on dev
 - [ ] Ladder row 1 (retrieval, $0), then baseline answer metrics on dev (Groq free tier, with approval)
 

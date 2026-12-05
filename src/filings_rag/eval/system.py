@@ -11,7 +11,7 @@ from filings_rag.eval.scorers.retrieval import RetrievedChunk
 
 @dataclass(frozen=True)
 class SystemOutput:
-    answer: str
+    answer: str | None  # None for retrieval-only systems: answer metrics are skipped
     abstained: bool
     citations: tuple[str, ...] = ()
     retrieved: tuple[RetrievedChunk, ...] = ()
